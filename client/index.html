@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Websocket live test page</title>
+    <style>
+      body {
+        background-color: #ef82ba;
+        font-family: Arial, sans-serif;
+        margin: 20px;
+        .status-on {
+          color: green;
+        }
+        .status-off {
+          color: red;
+        }
+        #logs {
+          background-color: #fff;
+          border: 1px solid #eb5ca6;
+          padding: 10px;
+          height: 200px;
+          overflow-y: scroll;
+        }
+      }
+      #messages {
+        border: 1px solid #eb5ca6;
+        padding: 10px;
+        height: 300px;
+        overflow-y: scroll;
+      }
+      input[type="text"] {
+        width: 70%;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Websocket Live Test Page</h1>
+    <p id="status" class="status-off">Connecting...</p>
+    <form id="message-form">
+      <input
+        type="text"
+        id="message-input"
+        placeholder="Type your message here..."
+        autocomplete="off"
+        required
+      />
+      <button type="submit">Send</button>
+    </form>
+    <h3>Live stream logs</h3>
+    <pre id="logs"></pre>
+  </body>
+  <script>
+    const statusEl = document.getElementById("status");
+    const logsEl = document.getElementById("logs");
+    // const messageForm = document.getElementById('message-form');
+    const messageInput = document.getElementById("message-input");
+    //initialte WebSocket connection
+    const socket = new WebSocket("ws://localhost:9080");
+
+    const appendLog = (label, message) => {
+      const entry = `[${new Date().toLocaleTimeString()}] ${label}: ${message}\n`;
+      logsEl.textContent += entry;
+    };
+    //
+    //for open connection
+    socket.addEventListener("open", () => {
+      statusEl.textContent = "Connected";
+      statusEl.className = "status-on";
+      appendLog("[SYSTEM]", "Tunnel connection established.");
+    });
+    //for close connection
+    socket.addEventListener("close", () => {
+      statusEl.textContent = "Disconnected";
+      statusEl.className = "status-off";
+      appendLog("[SYSTEM]", "Tunnel connection collapsed.");
+    });
+    socket.addEventListener("message", (event) => {
+      appendLog("[RECEIVED]", event.data);
+    });
+
+    document
+      .getElementById("message-form")
+      .addEventListener("submit", (event) => {
+        event.preventDefault();
+        const message = messageInput.value.trim();
+        socket.send(message);
+        appendLog("[SENT]", message);
+        messageInput.value = "";
+      });
+  </script>
+</html>
